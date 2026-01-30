@@ -3,7 +3,7 @@ use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
 use zeevonk::ident::Identifier;
 
 #[derive(Debug, Clone, Default)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(serde::Serialize, serde::Deserialize)]
 /// The main configuration.
 pub struct Config {
     /// Configuration for this Zeevonk client.
@@ -15,7 +15,7 @@ pub struct Config {
 }
 
 #[derive(Debug, Clone)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(serde::Serialize, serde::Deserialize)]
 /// Configuration for this Zeevonk client.
 pub struct Client {
     /// The client identifier.
@@ -29,7 +29,7 @@ impl Default for Client {
 }
 
 #[derive(Debug, Clone)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(serde::Serialize, serde::Deserialize)]
 /// Configuration for the Zeevonk server.
 pub struct Zeevonk {
     /// The URL of the Zeevonk server.
@@ -43,7 +43,7 @@ impl Default for Zeevonk {
 }
 
 #[derive(Debug, Clone)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(serde::Serialize, serde::Deserialize)]
 /// Configuration for OSC network settings.
 pub struct OscConfig {
     /// The OSC host address to send packets to.
