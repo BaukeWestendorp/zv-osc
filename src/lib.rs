@@ -11,4 +11,7 @@ pub mod client;
 /// Configuration structures for the OSC client.
 pub mod config;
 
+mod error;
+
 pub use client::Client;
+pub use error::{Error, Result};

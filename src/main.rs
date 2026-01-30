@@ -31,10 +31,6 @@ struct Args {
     osc_receive_port: Option<u16>,
 }
 
-/// Entry point for the zv-osc application.
-///
-/// Initializes logging, parses command-line arguments, loads configuration,
-/// and starts the OSC client.
 #[tokio::main]
 async fn main() -> Result<()> {
     pretty_env_logger::init();

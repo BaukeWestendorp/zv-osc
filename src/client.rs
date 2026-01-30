@@ -3,7 +3,6 @@ use std::{
     sync::Arc,
 };
 
-use anyhow::{Context, Result};
 use rosc::{OscBundle, OscMessage, OscPacket, OscType};
 use tokio::{net::UdpSocket, sync::mpsc};
 use zeevonk::{
@@ -13,6 +12,7 @@ use zeevonk::{
 };
 
 use crate::config::Config;
+use crate::{Error, Result};
 
 /// Client for interfacing with Zeevonk to send and receive OSC messages.
 pub struct Client {
@@ -34,7 +34,7 @@ impl Client {
     pub async fn run(&mut self) -> Result<()> {
         // Bind a UDP socket for OSC communication.
         let address = SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, self.config.osc.receive_port);
-        let osc_socket = UdpSocket::bind(address).await.context("failed to bind to socket")?;
+        let osc_socket = UdpSocket::bind(address).await.map_err(Error::Io)?;
         let osc_socket = Arc::new(osc_socket);
 
         // Connect to the Zeevonk server, and create a channel for handling incoming triggers.
@@ -43,10 +43,7 @@ impl Client {
         zv_client.on_trigger(move |client_id, trigger| {
             trigger_tx.send((client_id, trigger)).expect("trigger channel should not get closed");
         });
-        zv_client
-            .connect(&self.config.zeevonk.url)
-            .await
-            .context("failed to connect to Zeevonk server")?;
+        zv_client.connect(&self.config.zeevonk.url).await.map_err(Error::ZeevonkClient)?;
 
         // A buffer for the incoming UDP packets.
         let mut buffer = [0u8; 2048];
@@ -84,6 +81,7 @@ impl Client {
             }
             Err(e) => {
                 log::error!("failed to decode OSC packet: {}", e);
+                return Err(Error::Osc(e));
             }
         }
         Ok(())
@@ -104,8 +102,7 @@ impl Client {
         message: OscMessage,
         zv_client: &ZeevonkClient,
     ) -> Result<()> {
-        let trigger_id =
-            Identifier::new(message.addr).context("OSC address is not a valid identifier")?;
+        let trigger_id = Identifier::new(message.addr).map_err(|_| Error::InvalidIdentifier)?;
         let trigger_value = match message.args.first() {
             Some(OscType::Bool(v)) => TriggerValue::Boolean(*v),
             Some(OscType::Int(v)) => TriggerValue::Integer(*v as i64),
@@ -115,10 +112,7 @@ impl Client {
 
         let trigger = Trigger::new(trigger_id, trigger_value);
 
-        zv_client
-            .send_trigger(trigger)
-            .await
-            .context("failed to send trigger to Zeevonk server")?;
+        zv_client.send_trigger(trigger).await.map_err(Error::ZeevonkClient)?;
 
         Ok(())
     }
@@ -132,11 +126,8 @@ impl Client {
             TriggerValue::Boolean(v) => vec![OscType::Bool(*v)],
         };
         let packet = OscPacket::Message(OscMessage { addr, args });
-        let bytes = rosc::encoder::encode(&packet).context("failed to encode OSC packet")?;
-        osc_socket
-            .send_to(&bytes, self.config.osc.host)
-            .await
-            .context("failed to send OSC packet")?;
+        let bytes = rosc::encoder::encode(&packet).map_err(Error::Osc)?;
+        osc_socket.send_to(&bytes, self.config.osc.host).await.map_err(Error::Io)?;
         Ok(())
     }
 }
