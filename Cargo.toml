@@ -2,6 +2,9 @@
 name = "zv-osc"
 version = "0.1.0"
 edition = "2024"
+description = "Zeevonk OSC (Open Sound Control) controller client."
+authors = ["Bauke Westendorp"]
+categories = ["command-line-utilities"]
 
 [dependencies]
 anyhow = "1.0.100"
