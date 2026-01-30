@@ -1,0 +1,12 @@
+{
+  "client": {
+    "id": "touch-osc"
+  },
+  "zeevonk": {
+    "url": "ws://127.0.0.1:7334"
+  },
+  "osc": {
+    "host": "127.0.0.1:9001",
+    "receive_port": 9000
+  }
+}
